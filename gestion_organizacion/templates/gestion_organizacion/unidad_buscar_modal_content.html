@@ -1,0 +1,109 @@
+<div class="modal-header">
+    <h5 class="modal-title" id="buscarUnidadModalLabel">Buscar Unidad Organizativa</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+    <div class="input-group mb-3">
+        <input type="text" class="form-control" placeholder="Buscar por nombre..." id="searchUnitInput" value="{{ search_query }}">
+        <button class="btn btn-outline-secondary" type="button" id="btnSearchUnit">Buscar</button>
+    </div>
+
+    {% if units %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit in units %}
+                        <tr>
+                            <td>{{ unit.nombre }}</td>
+                            <td>{{ unit.model_name|capfirst }}</td> {# Muestra el nombre del modelo con la primera letra en mayúscula #}
+                            <td>
+                                {# Este botón podría tener un data-attribute para el id y content_type_id para usar en JS #}
+                                <button type="button" 
+                                        class="btn btn-sm btn-primary select-unit-btn" 
+                                        data-unit-id="{{ unit.id }}" 
+                                        data-content-type-id="{{ unit.content_type_id }}"
+                                        data-unit-name="{{ unit.nombre }}"
+                                        data-full-value="{{ unit.full_value }}">
+                                    Seleccionar
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted">No se encontraron unidades con los criterios de búsqueda.</p>
+    {% endif %}
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+</div>
+
+<script>
+    // Pequeño script para manejar la búsqueda dentro del modal dinámicamente
+    document.getElementById('btnSearchUnit').addEventListener('click', function() {
+        var searchQuery = document.getElementById('searchUnitInput').value;
+        var unitType = '{{ unit_type|default:"" }}'; // Pasa el tipo de unidad si se filtró inicialmente
+
+        // Llama a la misma URL AJAX con los nuevos parámetros de búsqueda
+        // Asegúrate de que esta URL esté definida en tu urls.py
+        var url = '{% url "organizacion:buscar_unidad_modal_ajax" %}'; // Asume que tienes un name para la URL
+        var params = new URLSearchParams();
+        if (searchQuery) {
+            params.append('q', searchQuery);
+        }
+        if (unitType) {
+            params.append('unit_type', unitType);
+        }
+
+        fetch(url + '?' + params.toString())
+            .then(response => response.text())
+            .then(html => {
+                // Reemplaza solo el contenido del modal-body
+                document.querySelector('#buscarUnidadModal .modal-body').innerHTML = new DOMParser().parseFromString(html, 'text/html').querySelector('.modal-body').innerHTML;
+            })
+            .catch(error => console.error('Error al recargar búsqueda:', error));
+    });
+
+    // Delegación de eventos para los botones de seleccionar unidad (ya que se cargan dinámicamente)
+    document.querySelector('#buscarUnidadModal .modal-body').addEventListener('click', function(event) {
+        if (event.target.classList.contains('select-unit-btn')) {
+            const button = event.target;
+            const unitId = button.dataset.unitId;
+            const contentTypeId = button.dataset.contentTypeId;
+            const unitName = button.dataset.unitName;
+            const fullValue = button.dataset.fullValue;
+
+            // Aquí es donde harías algo con la unidad seleccionada,
+            // por ejemplo, rellenar un campo oculto en el formulario principal,
+            // o actualizar un display. Esto dependerá de dónde estés llamando a este modal.
+            console.log('Unidad seleccionada:', { id: unitId, contentType: contentTypeId, name: unitName, fullValue: fullValue });
+
+            // Ejemplo: Disparar un evento personalizado que la página principal pueda escuchar
+            const event = new CustomEvent('unitSelected', {
+                detail: {
+                    id: unitId,
+                    contentTypeId: contentTypeId,
+                    name: unitName,
+                    fullValue: fullValue
+                }
+            });
+            window.dispatchEvent(event);
+
+            // Cierra el modal después de la selección
+            var myModalEl = document.getElementById('buscarUnidadModal');
+            var modal = bootstrap.Modal.getInstance(myModalEl); // Obtiene la instancia del modal
+            if (modal) {
+                modal.hide();
+            }
+        }
+    });
+</script>

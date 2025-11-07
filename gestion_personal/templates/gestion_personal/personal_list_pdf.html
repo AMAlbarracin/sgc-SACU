@@ -1,0 +1,134 @@
+{# gestion_personal/templates/gestion_personal/personal_list_pdf.html #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Listado de Personal</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 20px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            color: #333;
+        }
+        .filter-info {
+            text-align: center;
+            font-style: italic;
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin-top: 30px;
+            font-size: 18px;
+            color: #0056b3;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ title }}</h1>
+
+    {% if unidad_seleccionada %}
+        <p class="filter-info">Unidad seleccionada: {{ unidad_seleccionada.nombre }}</p>
+    {% else %}
+        <p class="filter-info">Mostrando todo el personal.</p>
+    {% endif %}
+
+    {% if docentes %}
+        <h2>Docentes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre Completo</th>
+                    <th>DNI</th>
+                    <th>Legajo</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in docentes %}
+                <tr>
+                    <td>{{ p.nombre_completo }}</td>
+                    <td>{{ p.dni }}</td>
+                    <td>{{ p.numero_legajo }}</td>
+                    <td>{{ p.get_estado_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if nodocentes %}
+        <h2>No Docentes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre Completo</th>
+                    <th>DNI</th>
+                    <th>Legajo</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in nodocentes %}
+                <tr>
+                    <td>{{ p.nombre_completo }}</td>
+                    <td>{{ p.dni }}</td>
+                    <td>{{ p.numero_legajo }}</td>
+                    <td>{{ p.get_estado_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if becarios %}
+        <h2>Becarios</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre Completo</th>
+                    <th>DNI</th>
+                    <th>Legajo</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in becarios %}
+                <tr>
+                    <td>{{ p.nombre_completo }}</td>
+                    <td>{{ p.dni }}</td>
+                    <td>{{ p.numero_legajo }}</td>
+                    <td>{{ p.get_estado_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if not docentes and not nodocentes and not becarios %}
+        <p style="text-align: center;">No hay personal que coincida con los criterios de filtro.</p>
+    {% endif %}
+
+</body>
+</html>

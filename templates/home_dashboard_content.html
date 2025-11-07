@@ -1,0 +1,12 @@
+{# 00-SACU-FI/templates/home_dashboard_content.html #}
+{% load static %} {# Necesario para usar la etiqueta static #}
+
+<h2 class="mb-4">Dashboard SACU-FI</h2>
+<p class="lead">Bienvenido al Sistema de Gestión de Calidad de la Facultad.</p>
+<p>Utilice el menú superior para navegar por las diferentes secciones del sistema.</p>
+<div class="card p-3 shadow-sm">
+    <h5>Estado General</h5>
+    <p>Aquí se mostrarán métricas clave, alertas y accesos rápidos.</p>
+    <img src="{% static 'img/dashboard_example.png' %}" alt="Ejemplo de Dashboard" class="img-fluid rounded shadow-sm" style="max-width: 800px; display: block; margin: 20px auto;">
+    <p class="text-muted text-center mt-2">Imagen de ejemplo de un dashboard intuitivo.</p>
+</div>

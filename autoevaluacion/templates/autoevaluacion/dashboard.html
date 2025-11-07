@@ -1,0 +1,63 @@
+{% load static %}
+
+
+{% block content %}
+
+    {% load crispy_forms_tags %}
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-success text-white">
+        <h4 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Dashboard de Autoevaluación ARCU-SUR</h4>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Visión general del estado de cumplimiento por dimensión</p>
+
+        {% for dim in dimensiones %}
+        <div class="card mb-3 border-left-primary shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">{{ dim.dimension }}</h5>
+                
+                <div class="progress mb-2" style="height: 20px;">
+                    <div class="progress-bar bg-success" 
+                         role="progressbar" 
+                         style="width: {{ dim.porcentaje_favorable }}%">
+                        {{ dim.porcentaje_favorable }}% favorable
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-around text-center">
+                    <div>
+                        <h6 class="text-primary"><strong>{{ dim.total }}</strong></h6>
+                        <small>Total</small>
+                    </div>
+                    <div>
+                        <h6 class="text-success"><strong>{{ dim.favorables }}</strong></h6>
+                        <small>Favorables</small>
+                    </div>
+                    <div>
+                        <h6 class="text-danger"><strong>{{ dim.desfavorables }}</strong></h6>
+                        <small>Desfavorables</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>No hay registros aún.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="d-flex justify-content-between mt-3">
+    <button class="btn btn-primary" data-url="{% url 'autoevaluacion:registrar_registro' %}">
+        <i class="fas fa-plus me-1"></i> Nuevo registro
+    </button>
+    <button class="btn btn-outline-secondary" data-url="{% url 'autoevaluacion:listar_registros' %}">
+        <i class="fas fa-list me-1"></i> Ver todos los registros
+    </button>
+    <a href="{% url 'autoevaluacion:generar_informe' %}" target="_blank" class="btn btn-success">
+        <i class="fas fa-file-download me-1"></i> Generar Informe Final
+    </a>
+</div>
+
+{% endblock %}

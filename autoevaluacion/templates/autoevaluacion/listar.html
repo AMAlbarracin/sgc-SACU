@@ -1,0 +1,67 @@
+{% load static %}
+{% block content %}
+
+{% load crispy_forms_tags %}
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-info text-white">
+        <h4 class="mb-0"><i class="fas fa-list me-2"></i>Registros de Autoevaluación</h4>
+    </div>
+    <div class="card-body">
+        {% if registros %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Componente</th>
+                            <th>Tipo</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for registro in registros %}
+                        <tr class="{% if registro.tipo_arcusur == 'favorable' %}table-success{% else %}table-danger{% endif %}">
+                            <td>
+                                <strong>{{ registro.componente.codigo }}</strong><br>
+                                <small class="text-muted">{{ registro.componente.nombre }}</small>
+                            </td>
+                            <td>
+                                {% if registro.tipo_arcusur == 'desfavorable' and not registro.no_conformidad %}
+                                    <a data-url="{% url 'autoevaluacion:vincular_no_conformidad' registro.id %}" 
+                                    class="btn btn-sm btn-warning">
+                                        <i class="fas fa-plus-circle"></i> Crear NC
+                                    </a>
+                                {% elif registro.no_conformidad %}
+                                    <span class="badge bg-success">✅ Vinculada</span>
+                                {% endif %}
+                                
+                                {% if registro.redmine_issue_id %}
+                                <a href="http://localhost:3000/issues/{{ registro.redmine_issue_id }}" 
+                                target="_blank" class="btn btn-sm btn-secondary ms-1">
+                                    <i class="fas fa-external-link-alt"></i> Redmine
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>No hay registros aún.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="d-flex justify-content-between mt-3">
+    <button class="btn btn-primary" data-url="{% url 'autoevaluacion:registrar_registro' %}">
+        <i class="fas fa-plus me-1"></i> Nuevo registro
+    </button>
+    <button class="btn btn-outline-info" data-url="{% url 'autoevaluacion:dashboard_autoevaluacion' %}">
+        <i class="fas fa-chart-bar me-1"></i> Dashboard
+    </button>
+</div>
+
+{% endblock %}

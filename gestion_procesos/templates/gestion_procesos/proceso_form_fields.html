@@ -1,0 +1,6 @@
+{# gestion_procesos/templates/gestion_procesos/proceso_form_fields.html #}
+{% load crispy_forms_tags %}
+<form method="post" id="proceso-modal-form" action="{{ save_url }}">
+    {% csrf_token %}
+    {{ form|crispy }}
+</form>

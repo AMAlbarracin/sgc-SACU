@@ -1,0 +1,8 @@
+{# gestion_documental/templates/gestion_documental/documento_form_fields.html #}
+{% load crispy_forms_tags %}
+
+<form method="post" id="documento-modal-form" enctype="multipart/form-data" action="{% url 'documental:guardar_documento_ajax' %}">
+    {% csrf_token %}
+    {{ form|crispy }}
+</form>
+

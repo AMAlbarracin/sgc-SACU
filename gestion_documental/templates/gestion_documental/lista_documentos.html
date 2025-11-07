@@ -1,0 +1,210 @@
+{# gestion_documental/templates/gestion_documental/lista_documentos.html #}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block extra_head %}    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif; /* Asumiendo Inter, si no, usar una fuente genérica */
+            background-color: #f8f9fa;
+        }
+        .card {
+            border-radius: 0.75rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+            border-radius: 0.5rem;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+            border-color: #0056b3;
+        }
+        .btn-success {
+            background-color: #28a745;
+            border-color: #28a745;
+            border-radius: 0.5rem;
+        }
+        .btn-success:hover {
+            background-color: #218838;
+            border-color: #218838;
+        }
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.03);
+        }
+        .table thead th {
+            background-color: #e9ecef;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .badge {
+            padding: 0.5em 0.75em;
+            border-radius: 0.5rem;
+            font-size: 0.85em;
+        }
+        .badge-borrador { background-color: #6c757d; color: white; } /* Gris */
+        .badge-revision { background-color: #ffc107; color: black; } /* Amarillo */
+        .badge-aprobado { background-color: #28a745; color: white; } /* Verde */
+        .badge-obsoleto { background-color: #dc3545; color: white; } /* Rojo */
+    </style>
+
+{% endblock %}
+
+{% block content %}
+    <div class="container mt-4">
+        <h2 class="mb-4 text-center text-primary">Centro de Documentos</h2>
+
+        <!-- Sección de Estadísticas/Resumen -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center p-3 h-100">
+                    <h5 class="card-title text-info">Total Documentos</h5>
+                    <p class="fs-2 fw-bold text-primary">{{ documentos.count }}</p>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <div class="card p-3 h-100">
+                    <h5 class="card-title text-info">Documentos por Estado</h5>
+                    <div class="d-flex justify-content-around flex-wrap">
+                        {% for estado_data in documentos_por_estado %}
+                            <div class="text-center mx-2 my-1">
+                                <span class="badge badge-{{ estado_data.estado|lower }}">{{ estado_data.get_estado_display }}</span>
+                                <p class="mb-0">{{ estado_data.count }}</p>
+                            </div>
+                        {% empty %}
+                            <p>No hay documentos para mostrar estadísticas de estado.</p>
+                        {% endfor %}
+                    </div>
+                    <hr>
+                    <h5 class="card-title text-info">Documentos por Tipo</h5>
+                    <div class="d-flex justify-content-around flex-wrap">
+                        {% for tipo_data in documentos_por_tipo %}
+                            <div class="text-center mx-2 my-1">
+                                <span class="badge bg-secondary">{{ tipo_data.tipo_documento__nombre }}</span>
+                                <p class="mb-0">{{ tipo_data.count }}</p>
+                            </div>
+                        {% empty %}
+                            <p>No hay documentos para mostrar estadísticas de tipo.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <!-- Barra de Acciones y Filtros -->
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="text-info mb-0">Listado de Documentos</h4>
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addDocumentoModal">
+                    <i class="fas fa-plus-circle"></i> Nuevo Documento
+                </button>
+            </div>
+
+            <form method="GET" action="{% url 'documental:lista_documentos' %}" class="mb-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="id_search_query" class="form-label">Buscar por Título/Código</label>
+                        <input type="text" name="q" id="id_search_query" class="form-control rounded-pill" placeholder="Buscar..." value="{{ search_query|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_tipo_documento_filter" class="form-label">Filtrar por Tipo</label>
+                        <select name="tipo_documento" id="id_tipo_documento_filter" class="form-select select2">
+                            <option value="">Todos los Tipos</option>
+                            {% for tipo in tipos_documento %}
+                                <option value="{{ tipo.id }}" {% if selected_tipo_documento == tipo.id|stringformat:"s" %}selected{% endif %}>{{ tipo.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_estado_filter" class="form-label">Filtrar por Estado</label>
+                        <select name="estado" id="id_estado_filter" class="form-select select2">
+                            <option value="">Todos los Estados</option>
+                            {% for value, label in estados_documento %}
+                                <option value="{{ value }}" {% if selected_estado == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill"><i class="fas fa-filter"></i> Aplicar Filtros</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla de Documentos -->
+        <div class="card p-4">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Título</th>
+                            <th>Tipo</th>
+                            <th>Versión</th>
+                            <th>Estado</th>
+                            <th>Fecha Aprobación</th>
+                            <th>Responsable</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in documentos %}
+                        <tr>
+                            <td>{{ doc.codigo }}</td>
+                            <td>{{ doc.titulo }}</td>
+                            <td>{{ doc.tipo_documento.nombre }}</td>
+                            <td>{{ doc.version }}</td>
+                            <td><span class="badge badge-{{ doc.estado|lower }}">{{ doc.get_estado_display }}</span></td>
+                            <td>{{ doc.fecha_aprobacion|default_if_none:"N/A" }}</td>
+                            <td>
+                                {% if doc.secretaria_responsable %}{{ doc.secretaria_responsable.nombre }}{% elif doc.instituto_responsable %}{{ doc.instituto_responsable.nombre }}{% elif doc.direccion_responsable %}{{ doc.direccion_responsable.nombre }}{% elif doc.departamento_responsable %}{{ doc.departamento_responsable.nombre }}{% else %}N/A{% endif %}
+                            </td>
+                            <td class="text-center">
+                                <a href="{% url 'documental:detalle_documento' pk=doc.pk %}" class="btn btn-sm btn-info me-1" title="Ver Detalles"><i class="fas fa-eye"></i></a>
+                                {% if doc.contenido %}
+                                <a href="{% url 'documental:descargar_documento' pk=doc.pk %}" class="btn btn-sm btn-secondary me-1" title="Descargar"><i class="fas fa-download"></i></a>
+                                {% endif %}
+                                <a href="{% url 'documental:editar_documento' pk=doc.pk %}" class="btn btn-sm btn-warning me-1" title="Editar"><i class="fas fa-edit"></i></a>
+                                <!-- Botones condicionales según estado y permisos -->
+                                {% if doc.estado == 'BORRADOR' %}
+                                <button class="btn btn-sm btn-outline-success me-1" title="Aprobar"><i class="fas fa-check-circle"></i></button>
+                                {% elif doc.estado == 'APROBADO' %}
+                                <button class="btn btn-sm btn-outline-danger me-1" title="Obsoletar"><i class="fas fa-times-circle"></i></button>
+                                <button class="btn btn-sm btn-outline-primary" title="Nueva Versión"><i class="fas fa-code-branch"></i></button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center p-4">No se encontraron documentos.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Nuevo Documento (el mismo que ya tienes) -->
+    <div class="modal fade" id="addDocumentoModal" tabindex="-1" aria-labelledby="addDocumentoModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">        
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addDocumentoModalLabel">Subir Nuevo Documento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="documento-modal-body">
+                    {# El formulario de documento se cargará aquí via AJAX #}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="saveDocumentoBtn">Subir Documento</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+

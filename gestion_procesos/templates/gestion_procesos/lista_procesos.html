@@ -1,0 +1,288 @@
+{# gestion_procesos/templates/gestion_procesos/lista_procesos.html #}
+
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block extra_head %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap4-theme@1.0.0/dist/select2-bootstrap4.min.css" rel="stylesheet" />
+    <style>
+        /* Estilos generales para un look más moderno */
+        body { background-color: #f8f9fa; }
+        .card { border-radius: 1rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); border: none; }
+        .btn { border-radius: 0.75rem; font-weight: 500; }
+        
+        /* Estilos del acordeón de 3 niveles */
+        .accordion-secretaria .accordion-button {
+            background-color: #0d6efd; /* Azul fuerte para Secretaría */
+            color: white;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 1rem;
+            margin-bottom: 0.5rem;
+            transition: background-color 0.2s ease;
+        }
+        .accordion-secretaria .accordion-button:not(.collapsed) {
+            background-color: #0b5ed7; /* Azul más oscuro al expandir */
+        }
+        .accordion-secretaria .accordion-body { padding: 1rem; background-color: #e9f1ff; border-radius: 0 0 1rem 1rem; }
+        .accordion-proceso .accordion-button {
+            background-color: #e7f1ff; /* Azul claro para Proceso */
+            color: #0056b3;
+            font-weight: 600;
+            border-left: 4px solid #0d6efd;
+        }
+        .accordion-proceso .accordion-button:not(.collapsed) {
+            background-color: #dbeaff; /* Azul más claro al expandir */
+        }
+        .accordion-proceso .accordion-body { padding: 1rem; background-color: #f8faff; }
+        .list-group-item-subproceso {
+            border-left: 4px solid #0056b3;
+            padding-left: 2.5rem;
+            background-color: #fefeff;
+        }
+        .list-group-item-funcion {
+            border-left: 4px solid #adb5bd;
+            padding-left: 4rem;
+            background-color: #ffffff;
+        }
+        .toggle-icon { width: 1.2em; text-align: center; }
+
+        /* Estilos para el filtro de búsqueda */
+        #filterInput {
+            border-radius: 0.75rem;
+            border: 1px solid #ced4da;
+            padding: 0.5rem 1rem;
+            transition: box-shadow 0.2s ease;
+        }
+        #filterInput:focus {
+            border-color: #80bdff;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        .no-matches-alert { display: none; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container mt-5" data-page-init="initProcesosPage">
+        <h2 class="mb-4 text-center text-primary">Gestión de Procesos por Secretaría</h2>
+
+        <div id="procesosContainer" class="card p-4 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-3">
+                <h4 class="text-info mb-3 mb-md-0">Definir Estructura</h4>
+                <div class="d-flex flex-wrap justify-content-center">
+                    <button type="button" class="btn btn-success me-2 mb-2 mb-md-0" data-bs-toggle="modal" data-bs-target="#addProcesoModal"><i class="fas fa-plus-circle me-1"></i> Nuevo Proceso</button>
+                    <button type="button" class="btn btn-info me-2 mb-2 mb-md-0" data-bs-toggle="modal" data-bs-target="#addSubProcesoModal"><i class="fas fa-plus-circle me-1"></i> Nuevo Subproceso</button>
+                    <button type="button" class="btn btn-warning mb-2 mb-md-0" data-bs-toggle="modal" data-bs-target="#addFuncionModal"><i class="fas fa-plus-circle me-1"></i> Nueva Función</button>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="d-flex justify-content-end mb-3">
+                <button id="expandAllBtn" class="btn btn-sm btn-outline-secondary me-2"><i class="fas fa-expand-alt me-1"></i> Expandir Todo</button>
+                <button id="collapseAllBtn" class="btn btn-sm btn-outline-secondary"><i class="fas fa-compress-alt me-1"></i> Colapsar Todo</button>
+            </div>
+
+            <div class="input-group mb-3">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" id="filterInput" placeholder="Buscar por nombre o código...">
+            </div>
+
+            <!-- Listado de Procesos/Subprocesos/Funciones Agrupados por Secretaría -->
+            <div class="accordion" id="secretariasAccordion">
+                <!-- Se corrigió el nombre de la variable de 'secretarias_y_procesos' a 'unidades_y_procesos' -->
+                {% for unidad, procesos_list in unidades_y_procesos.items %}
+                <div class="accordion-item my-3 accordion-secretaria">
+                    <h2 class="accordion-header" id="headingSecretaria{{ forloop.counter }}">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSecretaria{{ forloop.counter }}" aria-expanded="false" aria-controls="collapseSecretaria{{ forloop.counter }}">
+                            <i class="fas fa-university toggle-icon me-2"></i>
+                            <!-- Se corrige para mostrar el nombre si es un objeto, o el texto si es un string (Procesos Sin Unidad) -->
+                            {% if unidad == 'Procesos Sin Unidad' %}
+                                {{ unidad }}
+                            {% else %}
+                                {{ unidad.nombre }}
+                            {% endif %}
+                        </button>
+                    </h2>
+                    <div id="collapseSecretaria{{ forloop.counter }}" class="accordion-collapse collapse" aria-labelledby="headingSecretaria{{ forloop.counter }}" data-bs-parent="#secretariasAccordion">
+                        <div class="accordion-body">
+                            <div class="accordion" id="procesosAccordion-{{ forloop.counter }}">
+                                {% for proceso in procesos_list %}
+                                <div class="accordion-item my-2 accordion-proceso" data-search-term="{{ proceso.nombre|lower }} {{ proceso.codigo|lower }}">
+                                    <h2 class="accordion-header d-flex align-items-center justify-content-between" id="headingProceso{{ proceso.id }}">
+                                        <button class="accordion-button collapsed flex-grow-1" type="button" data-bs-toggle="collapse" data-bs-target="#collapseProceso{{ proceso.id }}" aria-expanded="false" aria-controls="collapseProceso{{ proceso.id }}">
+                                            <i class="fas fa-folder toggle-icon me-2"></i> <strong>{{ proceso.codigo }} - {{ proceso.nombre }}</strong>
+                                        </button>
+                                        <div class="acciones-proceso d-flex align-items-center ms-auto">
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1 ajax-edit-btn ajax-modal-btn" title="Editar Proceso" data-url="{% url 'procesos:editar_proceso_ajax' proceso.id %}" data-title="Proceso '{{ proceso.nombre }}'"><i class="fas fa-edit"></i></button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger ajax-delete-btn ajax-modal-btn" title="Eliminar Proceso" data-url="{% url 'procesos:eliminar_proceso_ajax' proceso.id %}" data-name="el proceso '{{ proceso.nombre }}'"><i class="fas fa-trash-alt"></i></button>
+                                        </div>
+                                    </h2>
+                                    <div id="collapseProceso{{ proceso.id }}" class="accordion-collapse collapse" aria-labelledby="headingProceso{{ proceso.id }}" data-bs-parent="#procesosAccordion-{{ forloop.counter }}">
+                                        <div class="accordion-body">
+                                            <p><strong>Responsable:</strong> {{ proceso.responsable_proceso|default_if_none:"N/A" }}</p>
+                                            <p><strong>Unidad Responsable:</strong>
+                                                <!-- Muestra el nombre de la unidad responsable, o N/A si no está definida -->
+                                                {% if proceso.secretaria_responsable %}
+                                                    {{ proceso.secretaria_responsable.nombre }} (Secretaría)
+                                                {% elif proceso.direccion_responsable %}
+                                                    {{ proceso.direccion_responsable.nombre }} (Dirección)
+                                                {% elif proceso.instituto_responsable %}
+                                                    {{ proceso.instituto_responsable.nombre }} (Instituto)
+                                                {% elif proceso.departamento_responsable %}
+                                                    {{ proceso.departamento_responsable.nombre }} (Departamento)
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </p>
+                                            <h6 class="text-secondary mt-3">Subprocesos:</h6>
+                                            <ul class="list-group list-group-flush">
+                                                {% for subproceso in proceso.subprocesos.all %}
+                                                <li class="list-group-item list-group-item-subproceso d-flex justify-content-between align-items-center" data-search-term="{{ subproceso.nombre|lower }} {{ subproceso.codigo|lower }}">
+                                                    <span><i class="fas fa-folder-open toggle-icon me-2"></i> <strong>{{ subproceso.codigo }} - {{ subproceso.nombre }}</strong></span>
+                                                    <div class="acciones-subproceso">
+                                                        <button type="button" class="btn btn-sm btn-outline-primary me-1 ajax-edit-btn ajax-modal-btn" title="Editar Subproceso" data-url="{% url 'procesos:editar_subproceso_ajax' subproceso.id %}" data-title="Subproceso '{{ subproceso.nombre }}'"><i class="fas fa-edit"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger ajax-delete-btn ajax-modal-btn" title="Eliminar Subproceso" data-url="{% url 'procesos:eliminar_subproceso_ajax' subproceso.id %}" data-name="el subproceso '{{ subproceso.nombre }}'"><i class="fas fa-trash-alt"></i></button>
+                                                    </div>
+                                                </li>
+                                                {% if subproceso.funciones.all %}
+                                                <ul class="list-group list-group-flush ms-4">
+                                                    {% for funcion in subproceso.funciones.all %}
+                                                    <li class="list-group-item list-group-item-funcion d-flex justify-content-between align-items-center" data-search-term="{{ funcion.nombre|lower }}">
+                                                        <span><i class="fas fa-file-alt toggle-icon me-2"></i> {{ funcion.nombre }}</span>
+                                                        <div class="acciones-funcion">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary me-1 ajax-edit-btn ajax-modal-btn" title="Editar Función" data-url="{% url 'procesos:editar_funcion_ajax' funcion.id %}" data-title="Función '{{ funcion.nombre }}'"><i class="fas fa-edit"></i></button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger ajax-delete-btn ajax-modal-btn" title="Eliminar Función" data-url="{% url 'procesos:eliminar_funcion_ajax' funcion.id %}" data-name="la función '{{ funcion.nombre }}'"><i class="fas fa-trash-alt"></i></button>
+                                                        </div>
+                                                    </li>
+                                                    {% empty %}
+                                                    <li class="list-group-item list-group-item-light text-muted" style="padding-left: 4rem;">No hay funciones definidas para este subproceso.</li>
+                                                    {% endfor %}
+                                                </ul>
+                                                {% endif %}
+                                                {% empty %}
+                                                <li class="list-group-item list-group-item-light text-muted" style="padding-left: 2.5rem;">No hay subprocesos definidos para este proceso.</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="alert alert-info text-center" role="alert">
+                                    No hay procesos definidos para esta Secretaría.
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="alert alert-info text-center" role="alert">
+                    No se han definido secretarías ni procesos aún. ¡Crea el primero!
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+
+    {# Modales de Creación/Edición #}
+    {# Los modales ahora se incluyen directamente en lista_procesos.html #}
+    <div class="modal fade" id="addProcesoModal" tabindex="-1" aria-labelledby="addProcesoModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addProcesoModalLabel">Crear Nuevo Proceso</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="proceso-modal-body">
+                    {# El formulario de proceso se cargará aquí via AJAX #}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="saveProcesoBtn">Guardar Proceso</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addSubProcesoModal" tabindex="-1" aria-labelledby="addSubProcesoModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addSubProcesoModalLabel">Crear Nuevo Subproceso</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="subproceso-modal-body">
+                    {# El formulario de subproceso se cargará aquí via AJAX #}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="saveSubProcesoBtn">Guardar Subproceso</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addFuncionModal" tabindex="-1" aria-labelledby="addFuncionModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addFuncionModalLabel">Crear Nueva Función</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="funcion-modal-body">
+                    {# El formulario de función se cargará aquí via AJAX #}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="saveFuncionBtn">Guardar Función</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- NUEVO Modal Genérico para Edición -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="editModalLabel">Editar</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- El formulario de edición se cargará aquí dinámicamente -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="submit" class="btn btn-warning" id="saveEditBtn" >Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NUEVO Modal Genérico para Eliminación -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel">Confirmar Eliminación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- El mensaje de confirmación se cargará aquí dinámicamente -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+

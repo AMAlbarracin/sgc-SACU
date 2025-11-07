@@ -1,0 +1,239 @@
+
+{% load static %}
+
+{% block extra_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        /* Estilos para el contenedor principal del organigrama */
+        #organigrama-display {
+            display: flex; /* Permite que los elementos hijos se coloquen en fila */
+            justify-content: center; /* Centra los elementos horizontalmente */
+            align-items: flex-start; /* Alinea los elementos al inicio verticalmente (útil si los nodos tienen diferentes alturas) */
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            gap: 20px; /* Espacio entre los nodos hermanos */
+            overflow-x: auto; /* Permite desplazamiento horizontal si hay muchos nodos */
+            min-height: 200px; /* Altura mínima para que se vea el contenedor */
+            /* Se eliminó .org-container duplicado y se movieron sus propiedades aquí */
+        }
+
+        /* Estilos para cada nodo individual del organigrama */
+        .org-node {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px; /* Espacio debajo de cada nodo para separación vertical entre niveles */
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            position: relative; /* Necesario para las líneas de conexión con pseudo-elementos */
+            
+            min-width: 150px; /* Un ancho mínimo más bajo para permitir mayor compresión */
+            max-width: 250px; /* Puedes mantener un max-width para que no crezcan demasiado en pantallas muy anchas */
+            flex-shrink: 1; /* Permite que el elemento se encoja si es necesario */
+            flex-grow: 1; /* Permite que el elemento crezca si hay espacio adicional */
+            flex-basis: auto; /* Permite que el navegador determine el tamaño base según el contenido */
+            
+            
+            display: flex; /* Para que el contenido interno del nodo (nombre, tipo, acciones) se organice */
+            flex-direction: column; /* Contenido del nodo apilado verticalmente */
+            justify-content: space-between; /* Distribuye el espacio entre el nombre/tipo y las acciones */
+            height: auto; /* Altura automática basada en el contenido */
+            /* Se eliminaron propiedades duplicadas como display: inline-block; vertical-align: top; */
+        }
+
+        /* Colores específicos para tipos de unidad */
+        .org-node.secretaria { background-color: #d4edda; border-color: #28a745; }
+        .org-node.direccion { background-color: #cfe2ff; border-color: #007bff; }
+        .org-node.departamento { background-color: #fff3cd; border-color: #ffc107; }
+        .org-node.instituto { background-color: #e2d9eb; border-color: #6f42c1; }
+
+        /* Estilos para el nombre y tipo dentro del nodo */
+        .org-node .node-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .org-node .node-type {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        /* Estilos para las acciones (botones) dentro del nodo */
+        .org-node .org-node-actions {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap; /* Permite que los botones se envuelvan si hay muchos */
+            justify-content: center;
+            gap: 5px; /* Espacio entre los botones */
+        }
+
+        .org-node .org-node-actions .btn {
+            padding: 5px 10px;
+            font-size: 0.8em;
+        }
+
+        /* Estilos para los contenedores de hijos (líneas de conexión y disposición de hijos) */
+        .org-children {
+            display: flex; /* Los hijos se colocarán en fila */
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 20px; /* Espacio entre el padre y los hijos */
+            position: relative;
+            width: 100%; /* Ocupa el 100% del ancho del padre para su propio contenido */
+            gap: 20px; /* Espacio entre los nodos hijos hermanos */
+        }
+
+        /* Líneas de conexión básicas (estos son pseudo-elementos CSS) */
+        /* Línea vertical que sale de la parte inferior del nodo padre */
+        .org-node::after {
+            content: '';
+            position: absolute;
+            bottom: -10px; /* Posicionar debajo del nodo */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 10px; /* Pequeña línea hacia abajo */
+            background-color: #999;
+        }
+
+        /* Línea horizontal que conecta los hijos */
+        .org-children::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            margin: auto;
+            width: 100%; /* Línea horizontal que conecta a todos los hijos */
+            height: 2px;
+            background-color: #999;
+        }
+        /* Línea vertical que sube a cada nodo hijo para conectarse a la línea horizontal */
+        .org-children > .org-node::before {
+            content: '';
+            position: absolute;
+            top: -10px; /* Posicionar encima del nodo hijo */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 10px; /* Pequeña línea hacia arriba para conectar al horizontal */
+            background-color: #999;
+        }
+
+        /* Estilos para el spinner de carga */
+        #loadingSpinner {
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+    </style>
+
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4"> {# Ya no necesitas data-init-function aquí si usas pathname.startsWith() #}
+    <h2 class="mb-4">Organigrama de la Organización</h2>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#unitModal" data-unit-type="secretaria" data-action="create">
+            <i class="fas fa-plus"></i> Añadir Secretaría
+        </button>
+        <button type="button" class="btn btn-info text-white" data-bs-toggle="modal" data-bs-target="#unitModal" data-unit-type="direccion" data-action="create">
+            <i class="fas fa-plus"></i> Añadir Dirección
+        </button>
+        <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#unitModal" data-unit-type="departamento" data-action="create">
+            <i class="fas fa-plus"></i> Añadir Departamento
+        </button>
+        <button type="button" class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#unitModal" data-unit-type="instituto" data-action="create">
+            <i class="fas fa-plus"></i> Añadir Instituto
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#buscarUnidadModal">
+            <i class="fas fa-search"></i> Buscar Unidad
+        </button>
+    </div>
+
+    {# El data-units-json va aquí para que sea más fácil acceder a él #}
+    <div id="organigrama-display" class="org-container" 
+        data-units-json="{{ all_units_json}}"
+        data-urls-json="{{ organigrama_urls_json}}">
+        {# El organigrama se construirá aquí con JavaScript #}
+    </div>
+</div>
+
+{# Modales (inicialmente ocultos) #}
+<div class="modal fade" id="unitModal" tabindex="-1" aria-labelledby="unitModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="unitModalLabel">Crear Unidad Organizativa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="unitModalBody"> 
+                {# El formulario AJAX se cargará directamente aquí #}
+                <p class="text-center">Cargando formulario...</p>
+            </div>            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="submitUnitFormBtn">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Modal para la búsqueda de unidades #}
+<div class="modal fade" id="buscarUnidadModal" tabindex="-1" aria-labelledby="buscarUnidadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" id="buscarUnidadModalContent">
+            <p class="text-center">Cargando buscador...</p>
+        </div>
+    </div>
+</div>
+
+{# Modal para Confirmación de Eliminación #}
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmDeleteModalLabel">Confirmar Eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                ¿Estás seguro de que quieres eliminar esta unidad organizativa? Esta acción es irreversible y podría afectar a sus unidades dependientes.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Modal para Detalles de unidades #}
+<div class="modal fade" id="unitDetailsModal" tabindex="-1" aria-labelledby="unitDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg"> {# Puedes ajustar el tamaño del modal aquí #}
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="unitDetailsModalLabel">Detalles de la Unidad</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="unitDetailsModalBody">
+                {# El contenido se cargará aquí vía AJAX #}
+                <p>Cargando detalles...</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock %}
+

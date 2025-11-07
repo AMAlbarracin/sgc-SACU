@@ -1,0 +1,8 @@
+{# gestion_personal/templates/gestion_personal/titulo_form_fields.html #}
+{% load crispy_forms_tags %}
+
+<form method="post" id="titulo-modal-form" enctype="multipart/form-data" action="{% url 'personal:guardar_titulo_ajax' %}">
+    {% csrf_token %}
+    {{ form|crispy }}
+</form>
+

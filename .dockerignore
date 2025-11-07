@@ -1,0 +1,26 @@
+﻿# Entornos virtuales (venv) y compilados de Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Archivos de configuración y repositorios
+.git/
+.gitignore
+.env
+.DS_Store
+
+# Archivos de Redmine, Bases de Datos y Volúmenes
+# ESTAS SON LAS LÍNEAS CLAVE PARA SOLUCIONAR EL ERROR DE BASE DE DATOS
+mysql_data/
+*.sock
+postgres_data/
+
+# Archivos estáticos y media (manejados por Django/Nginx, no deben ir en la imagen)
+media/
+staticfiles/
+
+# Ignorar archivos del propio Docker
+docker-compose.yml
+Dockerfile

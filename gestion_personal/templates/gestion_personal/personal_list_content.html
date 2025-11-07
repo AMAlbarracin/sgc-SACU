@@ -1,0 +1,268 @@
+{# gestion_personal/templates/gestion_personal/personal_list_content.html #}
+
+{% load crispy_forms_tags %}
+{% load static %} {# Asegúrate de cargarlo si usas {% static %} #}
+
+{% block content %}    
+
+<div class="container-fluid">
+
+    {# Bloque 1: Título y Botón de Agregar #}
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Panel de Personal</h1>
+        <button type="button" class="btn btn-primary btn-sm ajax-link" data-url="{% url 'personal:crear_personal' %}">
+            <i class="fas fa-plus"></i> Agregar Nuevo Personal
+        </button>
+    </div>
+
+    {# Bloque 2: Tarjetas de Resumen (KPIs) #}
+    <div class="row">
+        {# Tarjeta de Personal Total, Activo y de Baja #}
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total de Personal</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ personal_list|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Personal Activo</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ personal_activos|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Personal de Baja</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ personal_baja|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-times fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {# Nuevas Tarjetas de Métricas por Tipo de Unidad #}
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Personal en Secretarías</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ secretaria_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-building fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-secondary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Personal en Direcciones</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ direccion_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-sitemap fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Personal en Dptos. / Carreras</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ departamento_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-book fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Personal en Institutos</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ instituto_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-flask fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    {# Bloque 3: Tarjeta Principal con Filtros y Tabla #}
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Detalle del Personal</h6>
+        </div>
+        <div class="card-body">
+            {# Contenedor para los filtros y búsqueda #}
+            <div class="d-flex flex-column flex-md-row justify-content-between mb-4">
+                <div class="input-group mb-3 mb-md-0 me-md-3" style="max-width: 400px;">
+                    <input type="text" class="form-control" id="search-input" placeholder="Buscar por nombre, DNI o legajo...">
+                    <button class="btn btn-primary" type="button" id="search-button"><i class="fas fa-search"></i></button>
+                </div>
+                {# Nuevo botón para descargar el listado filtrado #}
+                <button type="button" id="download-pdf-btn" class="btn btn-danger btn" title="Descargar listado como PDF">
+                    <i class="fas fa-file-pdf"></i>
+                    Descargar Listado
+                </button>
+                <div class="d-flex">
+                    <select class="form-select me-2" id="estamento-filter">
+                        <option value="all">Estamento: Todos</option>
+                        <option value="DOCENTE">Docente</option>
+                        <option value="NODOCENTE">No Docente</option>
+                        <option value="BECARIO">Becario</option>
+                    </select>
+                    {# Nuevo filtro de unidad de asignación #}
+                    <select class="form-select me-2" id="unidad-filter">
+                        <option value="all">Unidad de Asignación: Todas</option>
+                        {% for unidad in unidades_list %}
+                            <option value="{{ unidad.nombre }}">{{ unidad.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    <select class="form-select" id="status-filter">
+                        <option value="all">Estado: Todos</option>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="baja">De Baja</option>
+                    </select>
+                </div>
+            </div>
+
+            {# Contenedor de la tabla #}
+            <div id="personal-table-container">
+                {% if personal_list %}
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Estado</th>
+                                <th>Legajo</th>
+                                <th>Nombre Completo</th>
+                                <th>DNI</th>                                
+                                <th>Estamentos</th>
+                                <th>Unidades de Asignación</th>
+                                <th>Fecha Ingreso</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for data in personal_data_list %}
+                            <tr data-status="{% if data.persona.situacion_activa == 'ACTIVO' %}activo{% else %}baja{% endif %}"
+                                data-estamentos="{% for rol in data.persona.roles_personal.all %}{{ rol.tipo_rol }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                data-unidades="{{ data.unidades}}">
+                                <td>
+                                    {% if data.persona.situacion_activa == 'ACTIVO' %}
+                                        <span class="badge bg-success"><i class="fas fa-check-circle"></i> Activo</span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="fas fa-times-circle"></i> De Baja</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ data.persona.numero_legajo|default:'N/A' }}</td>
+                                <td>{{ data.persona.nombre_completo }}</td>
+                                <td>{{ data.persona.dni|default:'N/A' }}</td>
+                                <td>
+                                    {{ data.estamentos }}
+                                </td>
+                                <td>
+                                    {% if data.unidades %}
+                                        {{ data.unidades}}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ data.persona.fecha_ingreso|date:"d/m/Y"|default:'N/A' }}</td>
+                                <td>
+                                    {% if data.persona and data.persona.pk %}
+                                    <button type="button" class="btn btn-info btn-sm ajax-link" data-url="{% url 'personal:detalle_personal' pk=data.persona.pk  %}" title="Ver Detalle">
+                                        <i class="fas fa-eye"></i>
+                                    </button>                                    
+                                    <button type="button" class="btn btn-warning btn-sm ajax-link" data-url="{% url 'personal:editar_personal' pk=data.persona.pk  %}" title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </button>                                    
+                                    <button type="button" class="btn btn-danger btn-sm delete-btn ajax-modal-btn" data-delete-url="{% url 'personal:eliminar_personal' pk=data.persona.pk  %}" data-redirect-url="{% url 'personal:lista_personal_ajax' %}" data-item-name="el personal {{ data.persona.nombre_completo }}" title="Eliminar">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    {% else %}
+                                    <span class="text-danger">Error</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p>No hay personal registrado.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Modal de Confirmación de Eliminación -->
+<div class="modal fade" id="deleteConfirmationModal" tabindex="-1" role="dialog" aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteConfirmationModalLabel">Confirmar Eliminación</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de que deseas eliminar <strong id="deleteItemName"></strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+   
+{% endblock content %}
+
+

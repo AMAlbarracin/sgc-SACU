@@ -1,0 +1,186 @@
+{# gestion_personal/personal_form_container.html #}
+{% load crispy_forms_tags %}   
+        
+<div class="card shadow mb-4">
+    
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">{{ title }}</h6>
+    </div>
+    
+    
+    <div class="card-body">
+        <form id="personal-main-form" method="post" enctype="multipart/form-data" 
+        action="{% if personal %}{% url 'personal:editar_personal' personal.id %}{% else %}{% url 'personal:crear_personal' %}{% endif %}">
+    
+        
+            {% csrf_token %}
+
+            {# ---------------------------------------------------- #}
+            {# ESTE ES EL BLOQUE DE GESTION DE ERRORES #}
+            {# Muestra todos los errores del formulario principal y los formsets #}
+            {# ---------------------------------------------------- #}
+            {# Muestra errores del formulario principal #}
+            {{ personal_form.non_field_errors }}
+            {% for field in personal_form %}
+            {{ field.errors }}            
+            {% endfor %}
+
+            {# Muestra errores del formset de roles #}
+            {{ asignacion_rol_formset.non_form_errors }}
+            {% for rol_form in asignacion_rol_formset %}
+            {{ rol_form.non_field_errors }}
+            {% for field in rol_form %}
+                {{ field.errors }}
+            {% endfor %}
+            {% endfor %}
+
+            {# Este bloque maneja los errores globales del formset de unidades #}
+            {% if asignacion_rol_formset.management_form %}
+                {% for form in asignacion_rol_formset.forms %}
+                    {% for form_unidad in form.asignacionunidad.forms %}
+                        {{ form_unidad.non_field_errors }}
+                        {% for field in form_unidad %}
+                            {{ field.errors }}
+                        {% endfor %}
+                    {% endfor %}
+                {% endfor %}
+            {% endif %}
+
+            
+
+            
+            {# CAMPOS DE AUDITORÍA COMO SOLO LECTURA #}
+            {% if personal_form.instance.pk %} 
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">Fecha de Creación del Registro:</label>
+                        <p class="form-control-plaintext">
+                            {% if personal_form.instance.fecha_creacion_registro %}
+                                {{ personal_form.instance.fecha_creacion_registro|date:"d/m/Y" }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">Última Actualización del Registro:</label>
+                        <p class="form-control-plaintext">
+                            {% if personal_form.instance.ultima_actualizacion_registro %}
+                                {{ personal_form.instance.ultima_actualizacion_registro|date:"d/m/Y H:i" }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <hr> 
+            {% endif %}
+            
+            {% crispy personal_form %}
+
+
+            {# Contenedor principal para el formset de ROLES #}
+            <div id="asignaciones_rol_formset" data-prefix="{{ form_rol.prefix }}">
+                {{ asignacion_rol_formset.management_form }}
+
+                {# BUCLE PARA ROLES EXISTENTES #}
+                {% for form_rol in asignacion_rol_formset %}                                                      
+                    {% crispy form_rol %}     
+
+                    {# RENDERIZAMOS EL FORMSET DE UNIDADES ADJUNTADO #}
+                    <div class="nested-formset-container" data-prefix="{{ form_rol.prefix }}-asignacionunidad">  {# 🔧 usar form_rol, no rol_form ni form #}
+                        {{ form_rol.asignacionunidad.management_form }}  {# 🔧 usar form_rol.asignacionunidad, no form.asignacionunidad #}
+
+                        {% for unidad_form in form_rol.asignacionunidad %}
+                            <div class="formset-row">
+                                {{ unidad_form.as_p }}
+                            </div>
+                        {% endfor %}   
+
+                        {# Botón de agregar unidad #}
+                        <button type="button" class="btn btn-sm btn-outline-primary add-unidad-form" >
+                            <i class="fas fa-plus"></i> Agregar Asignación a Unidad
+                        </button>                        
+                    </div>                   
+                {% endfor %}
+
+                <button type="button" class="btn btn-secondary mt-3" id="add_rol_form">
+                    <i class="fas fa-plus"></i> Agregar Rol
+                </button>
+
+                {# BLOQUE 2: PLANTILLA OCULTA PARA UN NUEVO ROL (usada por JS para clonar). #}                                
+                <div id="empty_form_template" style="display: none;">
+                    {# Usamos empty_form del formset de roles #}
+                    {% crispy asignacion_rol_formset.empty_form %}
+                    
+                    <div class="nested-formset-container" data-prefix="roles_personal-__prefix__-asignacionunidad">
+                        {{ asignacion_unidad_empty_form.management_form }}
+                        <div class="unidad-empty-form-template" style="display: none;">
+                            {% crispy asignacion_unidad_empty_form %}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary add-unidad-form">
+                            <i class="fas fa-plus"></i> Agregar Asignación a Unidad
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            
+
+            <!-- **** BOTÓN GUARDAR PERSONAL **** -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                <button type="submit" class="btn btn-primary btn-success" id="btn-guardar-personal">
+                    Guardar Personal
+                </button>
+                <button type="button" class="btn btn-secondary ajax-link" data-url="{% url 'personal:lista_personal' %}">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+            </div>
+        </form>  
+    </div> 
+</div>
+    
+
+{# Modals TITULO #}
+<div class="modal fade" id="addTituloModal" tabindex="-1" aria-labelledby="addTituloModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addTituloModalLabel">Añadir Nuevo Título</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="titulo-modal-body">
+                </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="saveTituloBtn">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Incluir el modal de adjuntos aquí -->
+{% include "gestion_documental/archivo_adjunto_modal.html" %}
+
+
+<div class="modal fade" id="addDocumentoModal" tabindex="-1" aria-labelledby="addDocumentoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addDocumentoModalLabel">Subir Nuevo Documento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="documento-modal-body">
+                {# El formulario de documento se cargará aquí via AJAX #}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="saveDocumentoBtn">Subir Documento</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
