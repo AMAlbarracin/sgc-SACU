@@ -38,103 +38,197 @@
             box-shadow: 0 0 15px rgba(0,0,0,0.2);
             text-align: center;
         }
+
+        /* Estilos ajustados para el Sidebar */
+        body { 
+            display: flex; 
+            min-height: 100vh;
+            /* Se añade padding para el navbar superior si decides mantenerlo pequeño */
+            padding-top: 56px; 
+        } 
+        #sidebar-wrapper {
+            /* Fijo a la izquierda y con scroll independiente */
+            position: fixed;
+            top: 56px; /* Ajusta si mantienes el navbar superior */
+            left: 0;
+            width: 250px; /* Ancho del sidebar */
+            height: 100%;
+            padding: 0;
+            background-color: #f8f9fa; /* Color de fondo claro para el sidebar */
+            overflow-y: auto; /* Permite scroll si hay muchos ítems */
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease; /* Para ocultar/mostrar si deseas */
+            z-index: 1000;
+        }
+        .main-content-wrapper {
+            /* El contenido principal empuja al sidebar */
+            margin-left: 250px; 
+            padding-bottom: 70px; /* Espacio para el footer */
+            width: calc(100% - 250px);
+        }
+        .footer {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+        /* Estilo para los menús agrupados en el Sidebar */
+        .sidebar-heading {
+            padding: 0.875rem 1.25rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: bold;
+        }
     </style>
     {% load static %}
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm" id="sidebar-nav">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm fixed-top">
         <div class="container-fluid">
             <a class="navbar-brand" href="/" data-target-url="{% url 'home' %}">
                 <i class="bi bi-gear-fill me-2"></i>SACU-FI
             </a>
+            
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
+            
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link active ajax-link" aria-current="page" href="#" data-url="{% url 'home_ajax' %}">
-                            <i class="bi bi-house-door me-1"></i>Inicio
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'personal:lista_personal' %}">
-                            <i class="bi bi-person-fill me-1"></i>Personal
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-target-url="#">
-                            <i class="bi bi-award-fill me-1"></i>Talento
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'documental:lista_documentos' %}">
-                            <i class="bi bi-file-earmark-text-fill me-1"></i>Documental
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'organizacion:organigrama_view' %}">
-                            <i class="bi bi-diagram-3-fill me-1"></i>Organizacion
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'procesos:lista_procesos' %}">
-                            <i class="bi bi-diagram-3-fill me-1"></i>Procesos
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-target-url="#">
-                            <i class="bi bi-check2-circle me-1"></i>Calidad
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-target-url="#">
-                            <i class="bi bi-chat-heart-fill me-1"></i>Satisfacción
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-target-url="#">
-                            <i class="bi bi-lightbulb-fill me-1"></i>Investigación
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'redmine_integration:dashboard' %}">
-                            <i class="bi bi-lightbulb-fill me-1"></i>Gestion de Proyectos
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link ajax-link" href="#" data-url="{% url 'autoevaluacion:dashboard_autoevaluacion' %}">
-                            <i class="bi bi-lightbulb-fill me-1"></i>Autoevaluacion - ARCU-SUR
-                        </a>
-                    </li>
-                </ul>
-                <div class="d-flex">
+                <ul class="navbar-nav me-auto">
+                    </ul>
+                
+                <div class="navbar-nav ms-auto">
                     {% if user.is_authenticated %}
-                        <span class="navbar-text me-2 text-white">Hola, <strong class="text-warning">{{ user.first_name|default:user.username }}</strong></span>
-                        <a href="{% url 'admin:logout' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Salir</a>
+                        <li class="nav-item dropdown list-unstyled">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><span class="dropdown-item-text text-muted">
+                                    <small>Rol: {{ user.get_tipo_usuario_display }}</small>
+                                </span></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Administración</a></li>
+                                <li>
+                                    <form method="post" action="{% url 'logout' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
                     {% else %}
-                        <a href="{% url 'admin:login' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión</a>
+                        <li class="nav-item list-unstyled">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="bi bi-box-arrow-in-right"></i> Ingresar
+                            </a>
+                        </li>
                     {% endif %}
                 </div>
             </div>
         </div>
     </nav>
 
-    <div class="container-fluid mt-4 main-content-wrapper" id="main-content">
+    <div id="sidebar-wrapper" class="border-end">
+        <ul class="nav flex-column sidebar-nav mt-3">
+            
+            <li class="sidebar-heading">Navegación Principal</li>
+            <li class="nav-item">
+                <a class="nav-link active ajax-link" href="#" data-url="{% url 'home_ajax' %}">
+                    <i class="bi bi-house-door me-2"></i>Inicio / Dashboard
+                </a>
+            </li>
+            
+            <li class="sidebar-heading">Gestión Operacional</li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'personal:lista_personal' %}">
+                    <i class="bi bi-person-fill me-2"></i>Personal
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'documental:lista_documentos' %}">
+                    <i class="bi bi-file-earmark-text-fill me-2"></i>Documental
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'organizacion:organigrama_view' %}">
+                    <i class="bi bi-diagram-3-fill me-2"></i>Organización
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'procesos:lista_procesos' %}">
+                    <i class="bi bi-shuffle me-2"></i>Procesos
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link dropdown-toggle" href="#calidadSubmenu" data-bs-toggle="collapse" role="button" aria-expanded="false">
+                    <i class="bi bi-check2-circle me-2"></i>Calidad y Control
+                </a>
+                <ul class="collapse list-unstyled ps-3" id="calidadSubmenu">
+                    <li>
+                        <a class="nav-link ajax-link" href="#" data-url="#">
+                            <i class="bi bi-award-fill me-2"></i>Talento
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link ajax-link" href="#" data-url="#">
+                            <i class="bi bi-chat-heart-fill me-2"></i>Satisfacción
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <li class="sidebar-heading">Proyectos y Estrategia</li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'redmine_integration:dashboard' %}">
+                    <i class="bi bi-kanban me-2"></i> Gestión de Proyectos
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'autoevaluacion:dashboard_autoevaluacion' %}">
+                    <i class="bi bi-shield-check me-2"></i> Autoevaluación
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link ajax-link" href="#" data-url="{% url 'admin_dashboard' %}">
+                    <i class="bi bi-bar-chart-line me-2"></i> Dashboard ISO
+                </a>
+            </li>
+
+            {% if user.is_superuser or user.tipo_usuario == 'ADMINISTRADOR' %}
+                <li class="sidebar-heading">Administración</li>
+                <li class="nav-item">
+                    <a class="nav-link dropdown-toggle" href="#usuariosSubmenu" data-bs-toggle="collapse" role="button" aria-expanded="false">
+                        <i class="bi bi-people me-2"></i>Gestión de Usuarios
+                    </a>
+                    <ul class="collapse list-unstyled ps-3" id="usuariosSubmenu">
+                        <li>
+                            <a class="nav-link ajax-link" href="{% url 'crear_usuario' %}">
+                                <i class="bi bi-person-plus"></i> Crear Nuevo Usuario
+                            </a>
+                        </li>
+                        <li>
+                            <a class="nav-link ajax-link" href="{% url 'listar_usuarios' %}">
+                                <i class="bi bi-list"></i> Listar Usuarios
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+            {% endif %}
+            
+        </ul>
+    </div>
+    
+    <div class="main-content-wrapper" id="main-content">
         {% block content %}
-            {# Este contenido será el Dashboard o la página de inicio por defecto #}
-            <div class="row">
-                <div class="col-12">
-                    <h2 class="mb-4">Dashboard SACU-FI</h2>
-                    <p class="lead">Bienvenido al Sistema de Gestión de Calidad de la Facultad.</p>
-                    <p>Utilice el menú superior para navegar por las diferentes secciones del sistema.</p>
-                    <div class="card p-3 shadow-sm">
-                        <h5>Estado General</h5>
-                        <p>Aquí se mostrarán métricas clave, alertas y accesos rápidos.</p>
-                        <img src="{% static 'img/dashboard_example.png' %}" alt="Ejemplo de Dashboard" class="img-fluid rounded shadow-sm" style="max-width: 800px; display: block; margin: 20px auto;">
-                        <p class="text-muted text-center mt-2">Imagen de ejemplo de un dashboard intuitivo.</p>
-                    </div>
-                </div>
+            {# Contenido de inicio por defecto #}
+            <h2 class="mb-4">Dashboard SACU-FI</h2>
+            <div class="card p-4 shadow-sm">
+                <p class="lead">Bienvenido al Sistema de Gestión de Calidad.</p>
+                <p>Utilice la barra lateral izquierda para navegar por los módulos del sistema.</p>
             </div>
         {% endblock %}
     </div>
@@ -146,7 +240,7 @@
     </div>
 
     <footer class="footer mt-auto py-3 bg-light border-top">
-        <div class="container text-center text-muted">
+        <div class="container-fluid text-center text-muted">
             <small>&copy; {{ "now"|date:"Y" }} SACU-FI. Todos los derechos reservados.</small>
         </div>
     </footer>
@@ -175,6 +269,28 @@
 
     <script src="{% static 'js/base.js' %}"></script>
     
+    <script>
+    // Mostrar mensajes de Django con SweetAlert2
+    {% if messages %}
+        {% for message in messages %}
+            {% if 'safe' in message.tags %}
+                // Mensaje con HTML (éxito/error)
+                {{ message|safe }}
+            {% else %}
+                Swal.fire({
+                    icon: '{{ message.tags }}',
+                    title: '{{ message.tags|capfirst }}',
+                    text: '{{ message }}',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 5000,
+                    timerProgressBar: true
+                });
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    </script>
     
     
     {% block extra_js %}

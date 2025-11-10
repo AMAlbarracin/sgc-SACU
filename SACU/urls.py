@@ -19,13 +19,20 @@ from django.urls import path, include
 from . import views
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib.auth import views as auth_views
 
 
 urlpatterns = [
+    # Autenticación - Poner PRIMERO para que sean las URLs base
+    path('accounts/login/', auth_views.LoginView.as_view(), name='login'),
+    path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
+        
+    
     path('admin/', admin.site.urls),
+    
     path ('', views.home, name='home'), #Vista principal que carga base.html
     path ('home_ajax/', views.home_ajax, name='home_ajax'), # Vista que devuelve solo el fragmento AJAX
-    #path ('', include('core.urls')),
+    path('core/', include('core.urls')),
     path ('personal/', include('gestion_personal.urls')),
     path ('organizacion/', include('gestion_organizacion.urls')),
     path ('documental/', include('gestion_documental.urls')),
@@ -35,6 +42,7 @@ urlpatterns = [
     #path('proyectos/', include('openproj_app.urls', namespace='proyectos')),
     path('redmine_integration/', include('redmine_integration.urls', namespace='redmine_integration')),
     path('autoevaluacion/', include('autoevaluacion.urls', namespace='autoevaluacion')),
+    path('dashboard/', include('kpi_dashboard.urls')),
     
 ] 
 if settings.DEBUG:

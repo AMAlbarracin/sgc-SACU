@@ -12,27 +12,27 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
+from decouple import config #Esto se agregó para usar decouple y manejar variables de entorno
 
 from dotenv import load_dotenv
 
 load_dotenv()  # lee el archivo .env
 
-#OPENPROJECT_BASE_URL = os.getenv("OPENPROJECT_BASE_URL")
-#OPENPROJECT_API_KEY = os.getenv("OPENPROJECT_API_KEY")
 
 #Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
-
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2t@pehj6*bjai1p360#ihks3j)ug*a7w4)=ay_!kni5ruiu1&s'
+#SECRET_KEY = 'django-insecure-2t@pehj6*bjai1p360#ihks3j)ug*a7w4)=ay_!kni5ruiu1&s' # Asi estaba antes y luego se cambió para usar decouple
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-clave-local-cambia-en-produccion')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+#DEBUG = True # Asi estaba antes y luego se cambió para usar decouple
 
-ALLOWED_HOSTS = []
+DEBUG = config('DEBUG', default=False, cast=bool)
+
+#ALLOWED_HOSTS = []
+
 
 
 # === Configuración para integración con Redmine ===
@@ -44,6 +44,10 @@ ALLOWED_HOSTS = []
 #X_FRAME_OPTIONS = 'SAMEORIGIN'
 #SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 # ------------------------------ aca termina redmine ------------
+
+# REDMINE (reemplaza la sección de REDMINE)
+REDMINE_URL = config('REDMINE_URL', default='http://localhost/redmine')
+REDMINE_API_KEY = config('REDMINE_API_KEY', default='')
 
 # Application definition
 
@@ -57,6 +61,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'crispy_forms',
     'crispy_bootstrap5',
+    'rest_framework',
     #Mis aplicacionnes     
     #core debe estar antes de django.contrib.auth para extender el modelo de usuario de Django.
     'gestion_organizacion',
@@ -70,6 +75,8 @@ INSTALLED_APPS = [
     #'openproj_app',
     'redmine_integration',
     'autoevaluacion',
+    'kpi_dashboard',
+    
 ]
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
@@ -115,12 +122,18 @@ WSGI_APPLICATION = 'SACU.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# ------ ESTO SE CAMBIO POR LA LINEAS DE ABAJO PARA USAR POSTGRESQL EN LUGAR DE SQLITE3 ------
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# SACU/settings.py
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',  # Usa tu modelo core.Usuario
+]
 
 AUTH_USER_MODEL = 'core.Usuario'
 
@@ -171,3 +184,49 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# SACU/settings.py - Añadir al FINAL del archivo
+
+# ===== CONFIGURACIÓN DE AUTENTICACIÓN Y ROLES =====
+LOGIN_URL = '/accounts/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/accounts/login/'
+
+# Redirigir después de login según rol (custom)
+def get_redirect_url_for_user(user):
+    """
+    Función personalizada para redirigir según rol después de login
+    """
+    from gestion_personal.models import Personal
+    try:
+        personal = user.perfil_personal
+        roles = personal.roles_personal.values_list('tipo_rol', flat=True)
+        
+        if user.is_superuser:
+            return '/dashboard/'
+        elif 'DOCENTE' in roles:
+            return '/dashboard/'
+        elif 'NODOCENTE' in roles:
+            return '/dashboard/'
+        elif user.groups.filter(name='Jefe_Departamento').exists():
+            return '/dashboard/'
+        else:
+            return '/dashboard/'
+    except:
+        # Si no tiene perfil, igual va al dashboard pero vacío
+        return '/dashboard/'
+
+# Sobrescribir redirección de Django (opcional avanzado)
+# Lo haremos en la vista directamente
+
+# Configuración de Email (Desarrollo - muestra en consola)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'inbio.fi@inbio.unsj.edu.ar'
+
+# Para producción (descomentar y configurar):
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'smtp.gmail.com'
+# EMAIL_PORT = 587
+# EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'tu-email@fi.unsj.edu.ar'
+# EMAIL_HOST_PASSWORD = 'tu-contraseña-app'
